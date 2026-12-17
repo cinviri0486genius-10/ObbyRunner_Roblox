@@ -63,22 +63,21 @@ h1 {
 
 canvas {
     display: block;
-    background: linear-gradient(to bottom, #1b2845, #274060);
     max-width: 100%;
     height: auto;
 }
 
 .controls-bar {
     display: flex;
-    gap: 15px;
+    gap: 12px;
     margin-top: 15px;
     flex-wrap: wrap;
     justify-content: center;
 }
 
 .jump-btn {
-    padding: 12px 28px;
-    font-size: 1.1rem;
+    padding: 12px 22px;
+    font-size: 1.05rem;
     font-weight: bold;
     background-color: var(--rblx-green);
     color: #101820;
@@ -86,7 +85,6 @@ canvas {
     border-radius: 10px;
     cursor: pointer;
     box-shadow: 0 4px 0 #049a73;
-    transition: transform 0.1s;
 }
 
 .jump-btn:active {
@@ -94,8 +92,25 @@ canvas {
     box-shadow: 0 1px 0 #049a73;
 }
 
+.duck-btn {
+    padding: 12px 22px;
+    font-size: 1.05rem;
+    font-weight: bold;
+    background-color: var(--rblx-yellow);
+    color: #101820;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #c99a2e;
+}
+
+.duck-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #c99a2e;
+}
+
 .reset-btn {
-    padding: 12px 24px;
+    padding: 12px 22px;
     font-size: 1.05rem;
     font-weight: bold;
     background-color: var(--rblx-blue);
@@ -104,7 +119,6 @@ canvas {
     border-radius: 10px;
     cursor: pointer;
     box-shadow: 0 4px 0 #0077b6;
-    transition: transform 0.1s;
 }
 
 .reset-btn:active {
