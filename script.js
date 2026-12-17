@@ -76,6 +76,9 @@ const robloxQuestions = new Array(
 );
 
 const GROUND_Y = 265;
+const STAND_HEIGHT = 54;
+const DUCK_HEIGHT = 28;
+
 let score = 0;
 let lives = 3;
 let gameSpeed = 5;
@@ -83,18 +86,20 @@ let frameCount = 0;
 let isPaused = false;
 let isGameOver = false;
 let shieldTimer = 0;
+let isNight = false;
 let animationId = null;
 
 // Personaje estilo Noob de Roblox
 let player = {
     x: 80,
-    y: GROUND_Y - 54,
+    y: GROUND_Y - STAND_HEIGHT,
     width: 34,
-    height: 54,
+    height: STAND_HEIGHT,
     vy: 0,
     gravity: 0.75,
     jumpPower: -13.5,
-    grounded: true
+    grounded: true,
+    ducking: false
 };
 
 let obstacles = new Array();
@@ -105,9 +110,16 @@ let clouds = new Array(
     { x: 600, y: 40, w: 60 }
 );
 
+// Estrellas fijas para el modo noche
+let stars = new Array(
+    { x: 60, y: 35 }, { x: 150, y: 70 }, { x: 240, y: 30 },
+    { x: 330, y: 65 }, { x: 420, y: 25 }, { x: 510, y: 75 },
+    { x: 610, y: 45 }, { x: 670, y: 85 }
+);
+
 const scoreDisplay = document.getElementById("scoreDisplay");
 const livesDisplay = document.getElementById("livesDisplay");
-const speedDisplay = document.getElementById("speedDisplay");
+const timeOfDayDisplay = document.getElementById("timeOfDayDisplay");
 const gameWrapper = document.getElementById("gameWrapper");
 
 const quizModal = document.getElementById("quizModal");
@@ -130,10 +142,13 @@ function initGame() {
     isPaused = false;
     isGameOver = false;
     shieldTimer = 0;
+    isNight = false;
 
-    player.y = GROUND_Y - player.height;
+    player.height = STAND_HEIGHT;
+    player.y = GROUND_Y - STAND_HEIGHT;
     player.vy = 0;
     player.grounded = true;
+    player.ducking = false;
 
     obstacles = new Array();
     gems = new Array();
@@ -148,47 +163,87 @@ function initGame() {
 function updateHUD() {
     scoreDisplay.textContent = Math.floor(score);
     livesDisplay.textContent = lives;
-    speedDisplay.textContent = Math.floor((gameSpeed - 4));
+    timeOfDayDisplay.textContent = isNight ? "🌙 Noche" : "☀️ Día";
 }
 
 function triggerJump() {
     if (isPaused || isGameOver) return;
     if (player.grounded) {
+        if (player.ducking) setDuck(false);
         player.vy = player.jumpPower;
         player.grounded = false;
     }
 }
 
+function setDuck(state) {
+    if (isPaused || isGameOver) return;
+    if (state && player.grounded) {
+        player.ducking = true;
+        player.height = DUCK_HEIGHT;
+        player.y = GROUND_Y - DUCK_HEIGHT;
+    } else if (!state) {
+        player.ducking = false;
+        player.height = STAND_HEIGHT;
+        if (player.grounded) {
+            player.y = GROUND_Y - STAND_HEIGHT;
+        }
+    }
+}
+
 document.addEventListener("keydown", (e) => {
-    if (e.code === "Space" || e.code === "ArrowUp" || e.key === "w") {
+    if (e.code === "Space" || e.code === "ArrowUp" || e.key === "w" || e.key === "W") {
         e.preventDefault();
         triggerJump();
+    }
+    if (e.code === "ArrowDown" || e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        setDuck(true);
+    }
+});
+
+document.addEventListener("keyup", (e) => {
+    if (e.code === "ArrowDown" || e.key === "s" || e.key === "S") {
+        setDuck(false);
     }
 });
 
 gameWrapper.addEventListener("click", triggerJump);
 
 function spawnObjects() {
-    // Generar KillBricks (bloques de lava) cada cierto intervalo
     if (frameCount % 95 === 0) {
-        const isTall = Math.random() > 0.65;
-        const obsHeight = isTall ? 46 : 30;
-        const obsWidth = isTall ? 28 : 42;
-        obstacles.push({
-            x: canvas.width + 20,
-            y: GROUND_Y - obsHeight,
-            width: obsWidth,
-            height: obsHeight
-        });
+        // 35% de probabilidad de obstáculo aéreo (solo después de 50 puntos)
+        const spawnAerial = score > 50 && Math.random() < 0.35;
 
-        // A veces poner una gema/Robux encima del obstáculo para premiar el salto
-        if (Math.random() > 0.4) {
-            gems.push({
-                x: canvas.width + 28,
-                y: GROUND_Y - obsHeight - 45,
-                size: 16,
-                collected: false
+        if (spawnAerial) {
+            // Bloque aéreo: pasa justo por encima de la cabeza si se agacha (y = GROUND_Y - 58)
+            obstacles.push({
+                type: "aerial",
+                x: canvas.width + 20,
+                y: GROUND_Y - 62,
+                width: 44,
+                height: 26
             });
+        } else {
+            // Bloque de lava en el suelo
+            const isTall = Math.random() > 0.65;
+            const obsHeight = isTall ? 46 : 30;
+            const obsWidth = isTall ? 28 : 42;
+            obstacles.push({
+                type: "ground",
+                x: canvas.width + 20,
+                y: GROUND_Y - obsHeight,
+                width: obsWidth,
+                height: obsHeight
+            });
+
+            if (Math.random() > 0.4) {
+                gems.push({
+                    x: canvas.width + 28,
+                    y: GROUND_Y - obsHeight - 45,
+                    size: 16,
+                    collected: false
+                });
+            }
         }
     }
 }
@@ -196,6 +251,9 @@ function spawnObjects() {
 function update() {
     frameCount++;
     score += 0.15;
+
+    // Cambio de Día y Noche cada 150 puntos
+    isNight = (Math.floor(score / 150) % 2) === 1;
 
     // Aumentar velocidad gradualmente
     if (frameCount % 600 === 0 && gameSpeed < 10) {
@@ -229,7 +287,6 @@ function update() {
         const g = gems[i];
         g.x -= gameSpeed;
 
-        // Colisión con jugador
         if (!g.collected &&
             player.x < g.x + g.size &&
             player.x + player.width > g.x &&
@@ -244,12 +301,11 @@ function update() {
         }
     }
 
-    // Actualizar obstáculos de lava
+    // Actualizar obstáculos
     for (let i = obstacles.length - 1; i >= 0; i--) {
         const obs = obstacles[i];
         obs.x -= gameSpeed;
 
-        // Revisar choque (con margen amigable de 4px)
         const hit =
             player.x + 4 < obs.x + obs.width - 4 &&
             player.x + player.width - 4 > obs.x + 4 &&
@@ -259,6 +315,7 @@ function update() {
         if (hit && shieldTimer === 0) {
             obstacles.splice(i, 1);
             isPaused = true;
+            setDuck(false);
             triggerRobloxQuestion();
             return;
         }
@@ -291,7 +348,7 @@ function triggerRobloxQuestion() {
                 feedbackText.textContent = "✅ ¡Script correcto! Escudo activado por 3 seg.";
                 setTimeout(() => {
                     quizModal.style.display = "none";
-                    shieldTimer = 180; // Invulnerabilidad temporal
+                    shieldTimer = 180;
                     isPaused = false;
                     gameLoop();
                 }, 1000);
@@ -328,66 +385,111 @@ function endGame() {
 }
 
 function drawNoob(x, y) {
-    // Cabeza amarilla estilo Roblox
-    ctx.fillStyle = "#ffd166";
-    ctx.fillRect(x + 7, y, 20, 18);
-    // Ojos y sonrisa
-    ctx.fillStyle = "#14171f";
-    ctx.fillRect(x + 12, y + 5, 3, 3);
-    ctx.fillRect(x + 19, y + 5, 3, 3);
-    ctx.fillRect(x + 13, y + 11, 8, 2);
+    if (player.ducking) {
+        // Dibujar Noob agachado
+        ctx.fillStyle = "#0077b6";
+        ctx.fillRect(x + 2, y + 10, 28, 12);
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(x + 14, y, 18, 14);
+        ctx.fillStyle = "#14171f";
+        ctx.fillRect(x + 24, y + 4, 3, 3);
+        ctx.fillStyle = "#52b788";
+        ctx.fillRect(x + 4, y + 22, 24, 6);
+    } else {
+        // Dibujar Noob de pie
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(x + 7, y, 20, 18);
+        ctx.fillStyle = "#14171f";
+        ctx.fillRect(x + 12, y + 5, 3, 3);
+        ctx.fillRect(x + 19, y + 5, 3, 3);
+        ctx.fillRect(x + 13, y + 11, 8, 2);
 
-    // Torso azul
-    ctx.fillStyle = "#0077b6";
-    ctx.fillRect(x + 4, y + 18, 26, 20);
+        ctx.fillStyle = "#0077b6";
+        ctx.fillRect(x + 4, y + 18, 26, 20);
 
-    // Piernas verdes
-    ctx.fillStyle = "#52b788";
-    ctx.fillRect(x + 5, y + 38, 10, 16);
-    ctx.fillRect(x + 19, y + 38, 10, 16);
+        ctx.fillStyle = "#52b788";
+        ctx.fillRect(x + 5, y + 38, 10, 16);
+        ctx.fillRect(x + 19, y + 38, 10, 16);
+    }
 
-    // Escudo azul brillante si está activo
     if (shieldTimer > 0) {
         ctx.strokeStyle = "#00f5d4";
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(x + 17, y + 27, 34, 0, Math.PI * 2);
+        ctx.arc(x + 17, y + player.height / 2, 30, 0, Math.PI * 2);
         ctx.stroke();
     }
 }
 
 function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // 1. Cielo de Día o Noche
+    if (isNight) {
+        ctx.fillStyle = "#0d1321";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Dibujar nubes cuadradas estilo Roblox
-    ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
+        // Estrellas y Luna
+        ctx.fillStyle = "#ffffff";
+        stars.forEach(s => {
+            ctx.fillRect(s.x, s.y, 2.5, 2.5);
+        });
+        ctx.fillStyle = "#f8f9fa";
+        ctx.beginPath();
+        ctx.arc(610, 55, 18, 0, Math.PI * 2);
+        ctx.fill();
+    } else {
+        ctx.fillStyle = "#4ea8de";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Sol de Día
+        ctx.fillStyle = "#ffd166";
+        ctx.beginPath();
+        ctx.arc(610, 55, 22, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 2. Nubes cuadradas estilo Roblox
+    ctx.fillStyle = isNight ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.65)";
     clouds.forEach(c => {
         ctx.fillRect(c.x, c.y, c.w, 22);
         ctx.fillRect(c.x + 12, c.y - 10, c.w - 24, 12);
     });
 
-    // Dibujar suelo Baseplate con textura de studs (cuadritos)
-    ctx.fillStyle = "#2b303a";
+    // 3. Suelo Baseplate
+    ctx.fillStyle = isNight ? "#1d2d44" : "#2b303a";
     ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
     ctx.fillStyle = "#00a2ff";
     ctx.fillRect(0, GROUND_Y, canvas.width, 4);
 
-    // Dibujar gemas/Robux
+    // 4. Gemas
     gems.forEach(g => {
         ctx.font = "20px Arial";
         ctx.fillText("💎", g.x, g.y + 16);
     });
 
-    // Dibujar bloques de lava (KillBricks) con brillo neón
+    // 5. Obstáculos (Suelo vs Aéreos)
     obstacles.forEach(obs => {
-        ctx.fillStyle = "#e63946";
-        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
-        ctx.strokeStyle = "#ffb703";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+        if (obs.type === "aerial") {
+            // Dron / Bloque volador morado con hélices
+            ctx.fillStyle = "#9b5de5";
+            ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+            ctx.strokeStyle = "#f15bb5";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+            // Hélice superior animada
+            ctx.fillStyle = "#fee440";
+            const bladeWidth = (frameCount % 6 < 3) ? 36 : 14;
+            ctx.fillRect(obs.x + (obs.width - bladeWidth) / 2, obs.y - 5, bladeWidth, 3);
+        } else {
+            // Bloque de lava en suelo
+            ctx.fillStyle = "#e63946";
+            ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+            ctx.strokeStyle = "#ffb703";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+        }
     });
 
-    // Dibujar personaje Noob
+    // 6. Personaje Noob
     drawNoob(player.x, player.y);
 }
 
@@ -398,5 +500,4 @@ function gameLoop() {
     animationId = requestAnimationFrame(gameLoop);
 }
 
-// Iniciar automáticamente
 initGame();
