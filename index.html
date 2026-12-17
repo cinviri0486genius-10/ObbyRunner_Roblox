@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Obby Runner: Roblox Studio y Lua</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <h1>🧱 Obby Runner: Escape de Lava 🔥</h1>
+    <p class="subtitle">¡Presiona <strong>ESPACIO</strong>, <strong>⬆️</strong> o haz <strong>CLIC</strong> para saltar los KillBricks!</p>
+
+    <div class="hud">
+        <div class="hud-item">🏆 Puntos: <span id="scoreDisplay">0</span></div>
+        <div class="hud-item">❤️ Vidas: <span id="livesDisplay">3</span></div>
+        <div class="hud-item">⚡ Nivel: <span id="speedDisplay">1</span></div>
+    </div>
+
+    <div class="canvas-wrapper" id="gameWrapper">
+        <canvas id="gameCanvas" width="700" height="320"></canvas>
+    </div>
+
+    <div class="controls-bar">
+        <button class="jump-btn" onclick="triggerJump()">⬆️ SALTAR (Espacio)</button>
+        <button class="reset-btn" onclick="initGame()">🔄 Reiniciar Obby</button>
+    </div>
+
+    <!-- Modal de Pregunta Roblox Studio / Lua -->
+    <div class="modal-overlay" id="quizModal">
+        <div class="modal-box">
+            <div class="modal-badge">🔥 ¡Tocaste un KillBrick de Lava!</div>
+            <div class="modal-title" id="modalTopic">Checkpoint de Luau</div>
+            <p id="questionText"></p>
+            <div class="code-snippet" id="codeSnippet"></div>
+            <div class="options-container" id="optionsContainer"></div>
+            <div class="feedback" id="feedbackText"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Game Over / Victoria -->
+    <div class="modal-overlay" id="endModal">
+        <div class="modal-box">
+            <div class="end-emoji" id="endEmoji">🧱 💥</div>
+            <h2 id="endTitle">¡OOF! FIN DEL OBBY</h2>
+            <p id="endMessage"></p>
+            <button class="reset-btn" onclick="initGame()">🎮 Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
